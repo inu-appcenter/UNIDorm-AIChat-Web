@@ -311,10 +311,130 @@ interface ChatMessageProps {
   onRequiredLogin: () => void;
   serverMsgId?: string;
   feedbackScore?: 1 | -1 | null;
-  onFeedback?: (score: 1 | -1) => void;
+  feedbackReason?: string | null;
+  feedbackComment?: string | null;
+  isTesterMode?: boolean;
+  onFeedback?: (
+    score: 1 | -1,
+    reason?: string | null,
+    comment?: string | null,
+  ) => Promise<boolean> | void;
   showTooltip?: boolean;
   onCloseTooltip?: () => void;
 }
+
+const TESTER_FEEDBACK_REASONS = [
+  "규정/사실 오류",
+  "지난 학기(구버전) 정보",
+  "핵심 내용 누락",
+  "출처/링크 부적절",
+  "표현 어색함",
+] as const;
+
+const InlineFeedbackPanel = styled.div`
+  margin-top: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background-color: #f9fafb;
+  border: 1px solid #e5e8eb;
+  width: 100%;
+  box-sizing: border-box;
+`;
+
+const FeedbackPanelHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: ${COLORS.textDark};
+`;
+
+const ReasonChipGroup = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+`;
+
+const ReasonChip = styled.button<{ $selected: boolean }>`
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid ${(props) => (props.$selected ? COLORS.inuBlue : "#d9dee5")};
+  background-color: ${(props) => (props.$selected ? "#eef4ff" : "#ffffff")};
+  color: ${(props) => (props.$selected ? COLORS.inuBlue : COLORS.textMuted)};
+  transition: all 0.15s ease;
+`;
+
+const FeedbackTextarea = styled.textarea`
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 64px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #d9dee5;
+  background-color: #ffffff;
+  font-size: 13px;
+  line-height: 1.45;
+  color: ${COLORS.textDark};
+  resize: vertical;
+  font-family: inherit;
+  outline: none;
+
+  &:focus {
+    border-color: ${COLORS.inuBlue};
+  }
+`;
+
+const FeedbackPanelFooter = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+`;
+
+const FeedbackStatusText = styled.span<{ $isError?: boolean }>`
+  font-size: 12px;
+  color: ${(props) => (props.$isError ? "#f04452" : "#04b05c")};
+`;
+
+const FeedbackSubmitButton = styled.button`
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: none;
+  background-color: ${COLORS.inuBlue};
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    background-color: #e5e8eb;
+    color: #8b95a1;
+    cursor: not-allowed;
+  }
+`;
+
+const SavedFeedbackSummary = styled.div`
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background-color: #f2f4f6;
+  font-size: 12px;
+  color: ${COLORS.textMuted};
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+`;
 
 /**
  * URL 끝에 붙은 문장 부호와 괄호, 따옴표를 분리하여 정제하는 함수
@@ -615,6 +735,9 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
   onRequiredLogin,
   serverMsgId,
   feedbackScore,
+  feedbackReason,
+  feedbackComment,
+  isTesterMode = false,
   onFeedback,
   showTooltip,
   onCloseTooltip,
@@ -622,7 +745,51 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
   const isUser = role === "user";
   const isLoading = !isUser && content === "";
   const [copied, setCopied] = useState(false);
+  const [isFeedbackPanelOpen, setIsFeedbackPanelOpen] = useState(false);
+  const [draftScore, setDraftScore] = useState<1 | -1>(feedbackScore ?? -1);
+  const [selectedReasons, setSelectedReasons] = useState<string[]>(() =>
+    feedbackReason
+      ? feedbackReason
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean)
+      : [],
+  );
+  const [draftComment, setDraftComment] = useState(feedbackComment ?? "");
+  const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
+  const [feedbackSubmitError, setFeedbackSubmitError] = useState("");
   const feedbackAnchorRef = useRef<HTMLDivElement>(null);
+
+  const toggleReason = (reason: string) => {
+    setSelectedReasons((prev) =>
+      prev.includes(reason)
+        ? prev.filter((item) => item !== reason)
+        : [...prev, reason],
+    );
+  };
+
+  const openFeedbackPanelWithScore = (score: 1 | -1) => {
+    setDraftScore(score);
+    setFeedbackSubmitError("");
+    setIsFeedbackPanelOpen(true);
+  };
+
+  const handleFeedbackSave = async () => {
+    if (!onFeedback || isSubmittingFeedback) return;
+    setIsSubmittingFeedback(true);
+    setFeedbackSubmitError("");
+    const reasonValue =
+      selectedReasons.length > 0 ? selectedReasons.join(", ") : null;
+    const commentValue = draftComment.trim() || null;
+
+    const result = await onFeedback(draftScore, reasonValue, commentValue);
+    setIsSubmittingFeedback(false);
+    if (result === false) {
+      setFeedbackSubmitError("저장에 실패했어요. 다시 시도해 주세요.");
+      return;
+    }
+    setIsFeedbackPanelOpen(false);
+  };
   const copyableContent = isUser
     ? stripButtonPlaceholders(content)
     : preprocessMarkdown(stripButtonPlaceholders(content));
@@ -815,10 +982,22 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                       display: "inline-flex",
                       gap: "4px",
                       position: "relative",
+                      alignItems: "center",
                     }}
                   >
                     <ActionButton
-                      onClick={() => handleAuthAction(() => onFeedback(1))}
+                      onClick={() =>
+                        handleAuthAction(() => {
+                          onFeedback(
+                            1,
+                            feedbackReason ?? null,
+                            feedbackComment ?? null,
+                          );
+                          if (isTesterMode) {
+                            setDraftScore(1);
+                          }
+                        })
+                      }
                       title="좋아요"
                       style={
                         feedbackScore === 1
@@ -832,7 +1011,18 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                       />
                     </ActionButton>
                     <ActionButton
-                      onClick={() => handleAuthAction(() => onFeedback(-1))}
+                      onClick={() =>
+                        handleAuthAction(() => {
+                          onFeedback(
+                            -1,
+                            feedbackReason ?? null,
+                            feedbackComment ?? null,
+                          );
+                          if (isTesterMode) {
+                            openFeedbackPanelWithScore(-1);
+                          }
+                        })
+                      }
                       title="싫어요"
                       style={
                         feedbackScore === -1
@@ -845,6 +1035,29 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                         color={feedbackScore === -1 ? "#ff4d4f" : undefined}
                       />
                     </ActionButton>
+
+                    {isTesterMode && (
+                      <ActionButton
+                        onClick={() =>
+                          handleAuthAction(() => {
+                            if (isFeedbackPanelOpen) {
+                              setIsFeedbackPanelOpen(false);
+                            } else {
+                              openFeedbackPanelWithScore(feedbackScore ?? -1);
+                            }
+                          })
+                        }
+                        style={
+                          isFeedbackPanelOpen || feedbackReason || feedbackComment
+                            ? { color: COLORS.inuBlue, fontWeight: 600 }
+                            : undefined
+                        }
+                      >
+                        {feedbackReason || feedbackComment
+                          ? "피드백 수정"
+                          : "상세 피드백"}
+                      </ActionButton>
+                    )}
 
                     {showTooltip && onCloseTooltip && (
                       <TooltipMessage
@@ -869,6 +1082,98 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
             )}
           </MessageFooter>
         )}
+
+        {isTesterMode &&
+          !isLoading &&
+          !isUser &&
+          !isError &&
+          serverMsgId &&
+          isFeedbackPanelOpen && (
+            <InlineFeedbackPanel>
+              <FeedbackPanelHeader>
+                <span>답변 품질 피드백</span>
+                <div style={{ display: "flex", gap: "6px" }}>
+                  <ReasonChip
+                    type="button"
+                    $selected={draftScore === 1}
+                    onClick={() => setDraftScore(1)}
+                  >
+                    정확함
+                  </ReasonChip>
+                  <ReasonChip
+                    type="button"
+                    $selected={draftScore === -1}
+                    onClick={() => setDraftScore(-1)}
+                  >
+                    보완 필요
+                  </ReasonChip>
+                </div>
+              </FeedbackPanelHeader>
+
+              <ReasonChipGroup>
+                {TESTER_FEEDBACK_REASONS.map((reason) => (
+                  <ReasonChip
+                    key={reason}
+                    type="button"
+                    $selected={selectedReasons.includes(reason)}
+                    onClick={() => toggleReason(reason)}
+                  >
+                    {reason}
+                  </ReasonChip>
+                ))}
+              </ReasonChipGroup>
+
+              <FeedbackTextarea
+                maxLength={1000}
+                value={draftComment}
+                onChange={(e) => setDraftComment(e.target.value)}
+                placeholder="틀린 내용이나 실제 규정상 맞는 안내를 간단히 적어 주세요 (선택)"
+              />
+
+              <FeedbackPanelFooter>
+                <div>
+                  {feedbackSubmitError && (
+                    <FeedbackStatusText $isError>
+                      {feedbackSubmitError}
+                    </FeedbackStatusText>
+                  )}
+                </div>
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <ActionButton
+                    type="button"
+                    onClick={() => setIsFeedbackPanelOpen(false)}
+                  >
+                    닫기
+                  </ActionButton>
+                  <FeedbackSubmitButton
+                    type="button"
+                    disabled={isSubmittingFeedback}
+                    onClick={handleFeedbackSave}
+                  >
+                    {isSubmittingFeedback ? "저장 중..." : "피드백 저장"}
+                  </FeedbackSubmitButton>
+                </div>
+              </FeedbackPanelFooter>
+            </InlineFeedbackPanel>
+          )}
+
+        {isTesterMode &&
+          !isFeedbackPanelOpen &&
+          (feedbackReason || feedbackComment) && (
+            <SavedFeedbackSummary>
+              <span>
+                피드백 저장됨
+                {feedbackReason ? ` · ${feedbackReason}` : ""}
+                {feedbackComment ? ` — ${feedbackComment}` : ""}
+              </span>
+              <ActionButton
+                type="button"
+                onClick={() => openFeedbackPanelWithScore(feedbackScore ?? -1)}
+              >
+                수정
+              </ActionButton>
+            </SavedFeedbackSummary>
+          )}
       </BubbleContainer>
     </MessageRow>
   );

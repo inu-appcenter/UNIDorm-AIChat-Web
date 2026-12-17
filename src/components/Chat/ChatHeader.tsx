@@ -188,12 +188,39 @@ interface ChatHeaderProps {
   isSidebarOpen: boolean;
   onToggleSidebar: () => void;
   activeService: "unidorm" | "intip";
+  isTesterMode?: boolean;
+  testerName?: string;
+  onOpenTesterModal?: () => void;
 }
+
+const TesterBadgeButton = styled.button`
+  margin-left: auto;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #d0deff;
+  background-color: #f0f5ff;
+  color: ${COLORS.inuBlue};
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background-color: #e4edff;
+  }
+`;
 
 export const ChatHeader: React.FC<ChatHeaderProps> = ({
   isSidebarOpen,
   onToggleSidebar,
   activeService,
+  isTesterMode = false,
+  testerName = "",
+  onOpenTesterModal,
 }) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -307,6 +334,16 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
           </DropdownMenu>
         )}
       </HeaderTitleContainer>
+
+      {isTesterMode && (
+        <TesterBadgeButton
+          type="button"
+          onClick={onOpenTesterModal}
+          title="테스터 이름 변경"
+        >
+          학사과 테스트 · {testerName || "이름 입력"}
+        </TesterBadgeButton>
+      )}
     </HeaderContainer>
   );
 };

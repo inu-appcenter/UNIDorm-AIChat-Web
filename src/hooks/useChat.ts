@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect } from "react";
-import type { ChatRoom, ChatMessage } from "../types/chat";
+import type { ChatRoom, ChatMessage, TesterProfile } from "../types/chat";
 import { getChatUrl, getFeedbackUrl, type ChatbotType } from "../constants/api";
 import { injectButtonPlaceholders } from "../utils/chatButtons";
 
 const STORAGE_KEY = "unidorm_chat_rooms";
 const GUEST_DEVICE_ID_KEY = "unidorm_chat_guest_device_id";
+const TESTER_PROFILE_KEY = "inuchat_tester_profile";
 const AUTO_SCROLL_THRESHOLD_PX = 80;
 const MAX_HISTORY_LENGTH = 6; // 직전 대화 3턴(6개 메시지) 유지
 
@@ -147,6 +148,48 @@ export const useChat = () => {
   const rawService = searchParamsRef.current.get("service") || "intip";
   const activeService: "unidorm" | "intip" =
     rawService.toLowerCase() === "unidorm" ? "unidorm" : "intip";
+
+  const rawTesterGroup = (searchParamsRef.current.get("tester") || "").trim();
+  const rawTesterNameParam = (searchParamsRef.current.get("name") || "").trim();
+  const isTesterMode = rawTesterGroup.length > 0;
+
+  const [testerProfile, setTesterProfile] = useState<TesterProfile | null>(() => {
+    if (!rawTesterGroup) {
+      return null;
+    }
+    if (rawTesterNameParam) {
+      const next: TesterProfile = { group: rawTesterGroup, name: rawTesterNameParam };
+      localStorage.setItem(TESTER_PROFILE_KEY, JSON.stringify(next));
+      return next;
+    }
+    try {
+      const saved = localStorage.getItem(TESTER_PROFILE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<TesterProfile>;
+        if (parsed?.group === rawTesterGroup && typeof parsed.name === "string" && parsed.name.trim()) {
+          return { group: rawTesterGroup, name: parsed.name.trim() };
+        }
+      }
+    } catch {
+      // Ignore invalid localStorage payload
+    }
+    return { group: rawTesterGroup, name: "" };
+  });
+
+  const [isTesterNameModalOpen, setIsTesterNameModalOpen] = useState<boolean>(
+    () => Boolean(rawTesterGroup && (!testerProfile || !testerProfile.name.trim())),
+  );
+
+  const updateTesterName = (name: string) => {
+    const trimmed = name.trim();
+    if (!rawTesterGroup || !trimmed) {
+      return;
+    }
+    const next: TesterProfile = { group: rawTesterGroup, name: trimmed };
+    localStorage.setItem(TESTER_PROFILE_KEY, JSON.stringify(next));
+    setTesterProfile(next);
+    setIsTesterNameModalOpen(false);
+  };
 
   const getFrontendBaseUrl = () => {
     return window.location.origin;
@@ -525,6 +568,12 @@ export const useChat = () => {
         question: content,
         history,
         sessionId: currentSessionId,
+        ...(isTesterMode && testerProfile
+          ? {
+              testerGroup: testerProfile.group,
+              ...(testerProfile.name ? { testerName: testerProfile.name } : {}),
+            }
+          : {}),
       });
 
       for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -698,7 +747,12 @@ export const useChat = () => {
     clientMsgId: string,
     serverMsgId: string,
     score: 1 | -1,
-  ) => {
+    reason?: string | null,
+    comment?: string | null,
+  ): Promise<boolean> => {
+    const normalizedReason = reason?.trim() ? reason.trim() : null;
+    const normalizedComment = comment?.trim() ? comment.trim() : null;
+
     try {
       const response = await fetch(getFeedbackUrl(activeService), {
         method: "POST",
@@ -709,6 +763,8 @@ export const useChat = () => {
         body: JSON.stringify({
           messageId: serverMsgId,
           score,
+          ...(normalizedReason ? { reason: normalizedReason } : {}),
+          ...(normalizedComment ? { comment: normalizedComment } : {}),
         }),
       });
 
@@ -722,18 +778,32 @@ export const useChat = () => {
           return {
             ...room,
             messages: room.messages.map((msg) =>
-              msg.id === clientMsgId ? { ...msg, feedbackScore: score } : msg,
+              msg.id === clientMsgId
+                ? {
+                    ...msg,
+                    feedbackScore: score,
+                    feedbackReason: normalizedReason,
+                    feedbackComment: normalizedComment,
+                  }
+                : msg,
             ),
           };
         }),
       );
+      return true;
     } catch (error) {
       console.error("Failed to submit feedback:", error);
+      return false;
     }
   };
 
   return {
     activeService,
+    isTesterMode,
+    testerProfile,
+    isTesterNameModalOpen,
+    setIsTesterNameModalOpen,
+    updateTesterName,
     rooms,
     currentRoom,
     currentRoomId,

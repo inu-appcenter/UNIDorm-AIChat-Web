@@ -4,6 +4,11 @@ export interface ChatButton {
   primary?: boolean;
 }
 
+export interface TesterProfile {
+  group: string;
+  name: string;
+}
+
 export interface ChatMessage {
   id: string;
   messageId?: string;
@@ -14,6 +19,8 @@ export interface ChatMessage {
   isComplete?: boolean;
   buttons?: ChatButton[];
   feedbackScore?: 1 | -1 | null;
+  feedbackReason?: string | null;
+  feedbackComment?: string | null;
 }
 
 export interface ChatRoom {

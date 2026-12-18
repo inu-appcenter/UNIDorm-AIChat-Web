@@ -515,7 +515,8 @@ export const useChat = () => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
-    abortControllerRef.current = new AbortController();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     if (isRetry) {
       setRooms((prev) =>
@@ -606,7 +607,7 @@ export const useChat = () => {
               "X-Guest-Device-Id": getOrCreateGuestDeviceId(),
             },
             body: requestBody,
-            signal: abortControllerRef.current.signal,
+            signal: controller.signal,
           });
 
           if (!response.ok) {
@@ -695,7 +696,7 @@ export const useChat = () => {
             console.warn("Retrying chat after transient error", error);
             await sleep(1500);
 
-            if (abortControllerRef.current?.signal.aborted) {
+            if (controller.signal.aborted) {
               return;
             }
             continue;
@@ -709,8 +710,10 @@ export const useChat = () => {
       console.error("Chat error:", error);
       updateAiMessage(getChatErrorMessage(error), true);
     } finally {
-      setIsLoading(false);
-      abortControllerRef.current = null;
+      if (abortControllerRef.current === controller) {
+        setIsLoading(false);
+        abortControllerRef.current = null;
+      }
     }
   };
 

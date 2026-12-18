@@ -2,7 +2,6 @@ import { createPortal } from "react-dom";
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useState,
   type ReactNode,
   type RefObject,
@@ -74,21 +73,65 @@ function getAbsoluteHorizontalStyles(align: TooltipAlign) {
   }
 }
 
-export default function TooltipMessage({
+interface TooltipContentProps {
+  message: string;
+  position: TooltipPosition;
+  align: TooltipAlign;
+  width: string;
+  minWidth?: string;
+  floating: boolean;
+  floatingCoordinates: FloatingCoordinates | null;
+  onClick: (e: React.MouseEvent) => void;
+}
+
+function TooltipContent({
   message,
-  onClose,
+  position,
+  align,
+  width,
+  minWidth,
+  floating,
+  floatingCoordinates,
+  onClick,
+}: TooltipContentProps) {
+  return (
+    <TooltipContainer
+      $position={position}
+      $align={align}
+      $width={width}
+      $minWidth={minWidth}
+      $floating={floating}
+      $floatingCoordinates={floatingCoordinates}
+      onClick={onClick}
+    >
+      <CloseButton onClick={onClick} aria-label="close">
+        &times;
+      </CloseButton>
+      {message.replace(/\\n/g, "\n")}
+      <Arrow $position={position} $align={align} />
+    </TooltipContainer>
+  );
+}
+
+interface FloatingTooltipMessageProps extends Omit<CommonTooltipProps, "anchorRef" | "onClose"> {
+  anchorRef: RefObject<HTMLElement | null>;
+  onClick: (e: React.MouseEvent) => void;
+}
+
+function FloatingTooltipMessage({
+  message,
+  onClick,
   position = "bottom",
   align = "right",
   width = "fit-content",
   minWidth,
   anchorRef,
-}: CommonTooltipProps) {
+}: FloatingTooltipMessageProps) {
   const [floatingCoordinates, setFloatingCoordinates] =
     useState<FloatingCoordinates | null>(null);
-  const isFloating = Boolean(anchorRef);
 
   const updateFloatingCoordinates = useCallback(() => {
-    const rect = anchorRef?.current?.getBoundingClientRect();
+    const rect = anchorRef.current?.getBoundingClientRect();
 
     if (!rect) {
       setFloatingCoordinates(null);
@@ -101,29 +144,7 @@ export default function TooltipMessage({
     });
   }, [align, anchorRef, position]);
 
-  const handleClick = useCallback(
-    (e: React.MouseEvent) => {
-      e.stopPropagation();
-      onClose();
-    },
-    [onClose],
-  );
-
-  useLayoutEffect(() => {
-    if (!anchorRef) {
-      setFloatingCoordinates(null);
-      return;
-    }
-
-    updateFloatingCoordinates();
-  }, [anchorRef, updateFloatingCoordinates]);
-
   useEffect(() => {
-    if (!anchorRef) {
-      setFloatingCoordinates(null);
-      return;
-    }
-
     const animationFrameIds = new Set<number>();
     const scheduleInitialSync = (remainingFrames: number) => {
       updateFloatingCoordinates();
@@ -163,7 +184,11 @@ export default function TooltipMessage({
       resizeObserver.observe(document.documentElement);
     }
 
-    scheduleInitialSync(10);
+    const firstFrameId = window.requestAnimationFrame(() => {
+      animationFrameIds.delete(firstFrameId);
+      scheduleInitialSync(10);
+    });
+    animationFrameIds.add(firstFrameId);
 
     return () => {
       window.removeEventListener("resize", updateFloatingCoordinates);
@@ -176,33 +201,69 @@ export default function TooltipMessage({
     };
   }, [anchorRef, updateFloatingCoordinates]);
 
-  const tooltipElement: ReactNode = (
-    <TooltipContainer
-      $position={position}
-      $align={align}
-      $width={width}
-      $minWidth={minWidth}
-      $floating={isFloating}
-      $floatingCoordinates={floatingCoordinates}
-      onClick={handleClick}
-    >
-      <CloseButton onClick={handleClick} aria-label="close">
-        &times;
-      </CloseButton>
-      {message.replace(/\\n/g, "\n")}
-      <Arrow $position={position} $align={align} />
-    </TooltipContainer>
-  );
-
-  if (!isFloating) {
-    return tooltipElement;
-  }
-
   if (typeof document === "undefined" || !floatingCoordinates) {
     return null;
   }
 
+  const tooltipElement: ReactNode = (
+    <TooltipContent
+      message={message}
+      position={position}
+      align={align}
+      width={width}
+      minWidth={minWidth}
+      floating
+      floatingCoordinates={floatingCoordinates}
+      onClick={onClick}
+    />
+  );
+
   return createPortal(tooltipElement, document.body);
+}
+
+export default function TooltipMessage({
+  message,
+  onClose,
+  position = "bottom",
+  align = "right",
+  width = "fit-content",
+  minWidth,
+  anchorRef,
+}: CommonTooltipProps) {
+  const handleClick = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      onClose();
+    },
+    [onClose],
+  );
+
+  if (anchorRef !== undefined) {
+    return (
+      <FloatingTooltipMessage
+        message={message}
+        onClick={handleClick}
+        position={position}
+        align={align}
+        width={width}
+        minWidth={minWidth}
+        anchorRef={anchorRef}
+      />
+    );
+  }
+
+  return (
+    <TooltipContent
+      message={message}
+      position={position}
+      align={align}
+      width={width}
+      minWidth={minWidth}
+      floating={false}
+      floatingCoordinates={null}
+      onClick={handleClick}
+    />
+  );
 }
 
 const TOOLTIP_BG = "rgba(40, 40, 40, 0.9)";

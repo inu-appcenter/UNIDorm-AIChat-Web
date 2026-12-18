@@ -23,6 +23,14 @@ const generateUUID = (): string => {
   });
 };
 
+const isStoredChatRoom = (item: unknown): item is ChatRoom => {
+  if (typeof item !== "object" || item === null) {
+    return false;
+  }
+  const candidate = item as Partial<ChatRoom>;
+  return typeof candidate.id === "string" && Array.isArray(candidate.messages);
+};
+
 const getOrCreateGuestDeviceId = (): string => {
   let deviceId = localStorage.getItem(GUEST_DEVICE_ID_KEY);
   if (!deviceId) {
@@ -224,9 +232,9 @@ export const useChat = () => {
 
     if (saved) {
       try {
-        const parsed = JSON.parse(saved);
+        const parsed: unknown = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          initialRooms = parsed.map((room: any) => ({
+          initialRooms = parsed.filter(isStoredChatRoom).map((room) => ({
             ...room,
             service: room.service || "unidorm", // 기존 방 마이그레이션
           }));
@@ -542,7 +550,7 @@ export const useChat = () => {
         // ... (classify logic)
       }
 
-      let baseMessages = [...currentRoom.messages];
+      const baseMessages = [...currentRoom.messages];
 
       if (
         baseMessages.length > 0 &&

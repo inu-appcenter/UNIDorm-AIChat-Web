@@ -137,7 +137,6 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   useEffect(() => {
     if (!isLoading) {
       textareaRef.current?.blur();
-      setIsFocused(false);
     }
   }, [isLoading]);
 
@@ -161,6 +160,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     if (input.trim()) {
       onSendMessage(input);
       setInput("");
+      setIsFocused(false);
       if (textareaRef.current) textareaRef.current.style.height = "auto";
     }
   };
@@ -180,7 +180,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
   return (
     <InputWrapper>
-      <GlowContainer $isFocused={isFocused} $isLoading={isLoading}>
+      <GlowContainer $isFocused={isFocused && !isLoading} $isLoading={isLoading}>
         <InputForm
           onSubmit={handleSubmit}
           onClick={!isAuthenticated ? onRequiredLogin : undefined}

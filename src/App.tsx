@@ -15,6 +15,7 @@ import { ChatArea } from "./components/Chat/ChatArea";
 import { ChatMessage } from "./components/Chat/ChatMessage";
 import { ChatInput } from "./components/Chat/ChatInput";
 import { GuideScreen } from "./components/Chat/GuideScreen";
+import { TesterNameModal } from "./components/Chat/TesterNameModal";
 import { COLORS } from "./constants/colors";
 import ellipse2 from "./assets/ellipse2.svg";
 
@@ -22,6 +23,11 @@ export default function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth > 768);
   const {
     activeService,
+    isTesterMode,
+    testerProfile,
+    isTesterNameModalOpen,
+    setIsTesterNameModalOpen,
+    updateTesterName,
     rooms,
     currentRoom,
     currentRoomId,
@@ -118,6 +124,9 @@ export default function App() {
             isSidebarOpen={isSidebarOpen}
             onToggleSidebar={handleToggleSidebar}
             activeService={activeService}
+            isTesterMode={isTesterMode}
+            testerName={testerProfile?.name}
+            onOpenTesterModal={() => setIsTesterNameModalOpen(true)}
           />
 
           <ChatArea ref={chatAreaRef}>
@@ -156,11 +165,22 @@ export default function App() {
                         isLast={index === currentRoom.messages.length - 1}
                         serverMsgId={msg.messageId}
                         feedbackScore={msg.feedbackScore}
-                        onFeedback={(score) => {
+                        feedbackReason={msg.feedbackReason}
+                        feedbackComment={msg.feedbackComment}
+                        isTesterMode={isTesterMode}
+                        onFeedback={async (score, reason, comment) => {
                           if (msg.messageId) {
-                            sendFeedback(msg.id, msg.messageId, score);
+                            const ok = await sendFeedback(
+                              msg.id,
+                              msg.messageId,
+                              score,
+                              reason,
+                              comment,
+                            );
                             closeFeedbackTooltip();
+                            return ok;
                           }
+                          return false;
                         }}
                         showTooltip={
                           !isFeedbackTooltipClosed &&
@@ -203,6 +223,14 @@ export default function App() {
           />
         </MainArea>
       </AppContainer>
+
+      <TesterNameModal
+        isOpen={isTesterMode && isTesterNameModalOpen}
+        initialName={testerProfile?.name || ""}
+        canDismiss={Boolean(testerProfile?.name?.trim())}
+        onSubmit={updateTesterName}
+        onClose={() => setIsTesterNameModalOpen(false)}
+      />
     </>
   );
 }

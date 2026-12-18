@@ -34,13 +34,12 @@ const isStoredChatRoom = (item: unknown): item is ChatRoom => {
 };
 
 const getOrCreateGuestDeviceId = (): string => {
-  let deviceId =
-    localStorage.getItem(GUEST_DEVICE_ID_KEY) ||
-    localStorage.getItem(LEGACY_GUEST_DEVICE_ID_KEY);
+  let deviceId = localStorage.getItem(GUEST_DEVICE_ID_KEY);
   if (!deviceId) {
-    deviceId = generateUUID();
+    deviceId = localStorage.getItem(LEGACY_GUEST_DEVICE_ID_KEY) || generateUUID();
+    localStorage.setItem(GUEST_DEVICE_ID_KEY, deviceId);
   }
-  localStorage.setItem(GUEST_DEVICE_ID_KEY, deviceId);
+  localStorage.removeItem(LEGACY_GUEST_DEVICE_ID_KEY);
   return deviceId;
 };
 
@@ -287,6 +286,7 @@ export const useChat = () => {
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(rooms));
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
   }, [rooms]);
 
   const isNearBottom = (element: HTMLDivElement) =>
@@ -487,7 +487,17 @@ export const useChat = () => {
 
       const lastMessage = currentRoom.messages[currentRoom.messages.length - 1];
       if (lastMessage?.role === "ai") {
-        updateAiMessage(lastMessage.content, true, lastMessage.buttons);
+        if (!lastMessage.content.trim()) {
+          setRooms((prev) =>
+            prev.map((room) =>
+              room.id === currentRoomId
+                ? { ...room, messages: room.messages.slice(0, -1) }
+                : room,
+            ),
+          );
+        } else {
+          updateAiMessage(lastMessage.content, true, lastMessage.buttons);
+        }
       }
     }
   };
@@ -548,10 +558,6 @@ export const useChat = () => {
     updateAiMessage("", false);
 
     try {
-      if (selectedChatbotType === "classify") {
-        // ... (classify logic)
-      }
-
       const baseMessages = [...currentRoom.messages];
 
       if (
@@ -562,15 +568,18 @@ export const useChat = () => {
         baseMessages.pop();
       }
 
-      const history = customHistory
+      const history = (customHistory
         ? customHistory
-        : baseMessages.slice(-MAX_HISTORY_LENGTH).map((msg) => ({
+        : baseMessages.map((msg) => ({
             role:
               msg.role === "ai" || msg.role === "assistant"
                 ? "assistant"
                 : "user",
             content: msg.content,
-          }));
+          }))
+      )
+        .filter((msg) => msg.content.trim().length > 0)
+        .slice(-MAX_HISTORY_LENGTH);
 
       const currentSessionId = currentRoom.sessionId || generateUUID();
 
@@ -717,6 +726,7 @@ export const useChat = () => {
 
       const historyBeforeThis = messages
         .slice(0, actualIndex)
+        .filter((msg) => msg.content.trim().length > 0)
         .slice(-MAX_HISTORY_LENGTH)
         .map((msg) => ({
           role:

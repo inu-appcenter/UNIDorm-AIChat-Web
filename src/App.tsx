@@ -22,7 +22,7 @@ import ellipse2 from "./assets/ellipse2.svg";
 export default function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth > 768);
   const {
-    activeService,
+    entryContext,
     isTesterMode,
     testerProfile,
     isTesterNameModalOpen,
@@ -123,7 +123,6 @@ export default function App() {
           <ChatHeader
             isSidebarOpen={isSidebarOpen}
             onToggleSidebar={handleToggleSidebar}
-            activeService={activeService}
             isTesterMode={isTesterMode}
             testerName={testerProfile?.name}
             onOpenTesterModal={() => setIsTesterNameModalOpen(true)}
@@ -135,7 +134,7 @@ export default function App() {
                 onSelectGuide={(msg) => sendMessage(msg)}
                 isAuthenticated={isAuthenticated}
                 onRequiredLogin={handleRequiredLogin}
-                activeService={currentRoom.service || activeService}
+                entryContext={entryContext}
               />
             ) : (
               <>

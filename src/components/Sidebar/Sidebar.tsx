@@ -6,20 +6,12 @@ import {
   Edit2,
   Check,
   X,
-  Home,
-  GraduationCap,
   PanelLeftClose,
 } from "lucide-react";
 import { COLORS } from "../../constants/colors";
 import type { ChatRoom } from "../../types/chat";
 import AppCenterLogo from "../../assets/텍스트O_블랙.png";
 import ChatbotLogo from "../../assets/chatbot-logo.svg";
-
-// 추후 로고 이미지 파일을 추가하려면 아래 주석을 해제하고 이미지 파일명을 적절히 설정하세요.
-// import UnidormLogoImg from "../../assets/unidorm-logo.png";
-// import IntipLogoImg from "../../assets/intip-logo.png";
-const UNIDORM_LOGO_SRC: string | null = null; // UnidormLogoImg
-const INTIP_LOGO_SRC: string | null = null; // IntipLogoImg
 
 const SidebarContainer = styled.div<{ $isOpen: boolean }>`
   width: 280px;
@@ -172,7 +164,7 @@ const RoomItem = styled.div<{ $isActive: boolean }>`
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px;
+  padding: 10px 12px;
   border-radius: 16px;
   cursor: pointer;
   font-size: 14px;
@@ -234,28 +226,6 @@ const IconButton = styled.button`
     color: ${COLORS.textDark};
     background-color: rgba(0, 0, 0, 0.05);
   }
-`;
-
-const ServiceLogoCircle = styled.div<{ $service: "unidorm" | "intip" }>`
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-
-  background-color: ${(props) =>
-    props.$service === "unidorm" ? "#eef2ff" : "#ecfdf5"};
-  color: ${(props) => (props.$service === "unidorm" ? "#0046ff" : "#10b981")};
-  border: 1.5px solid
-    ${(props) => (props.$service === "unidorm" ? "#d0deff" : "#a7f3d0")};
-`;
-
-const ServiceLogoImage = styled.img`
-  width: 14px;
-  height: 14px;
-  object-fit: contain;
 `;
 
 const SidebarFooter = styled.div`
@@ -384,20 +354,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             $isActive={room.id === currentRoomId}
             onClick={() => onSelectRoom(room.id)}
           >
-            <ServiceLogoCircle $service={room.service || "unidorm"}>
-              {(room.service || "unidorm") === "intip" ? (
-                INTIP_LOGO_SRC ? (
-                  <ServiceLogoImage src={INTIP_LOGO_SRC} alt="INTIP" />
-                ) : (
-                  <GraduationCap size={12} />
-                )
-              ) : UNIDORM_LOGO_SRC ? (
-                <ServiceLogoImage src={UNIDORM_LOGO_SRC} alt="UNIDorm" />
-              ) : (
-                <Home size={12} />
-              )}
-            </ServiceLogoCircle>
-
             {editingId === room.id ? (
               <>
                 <RoomInput

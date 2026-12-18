@@ -3,8 +3,10 @@ import type { ChatRoom, ChatMessage, TesterProfile } from "../types/chat";
 import { getChatUrl, getFeedbackUrl, type ChatbotType } from "../constants/api";
 import { injectButtonPlaceholders } from "../utils/chatButtons";
 
-const STORAGE_KEY = "unidorm_chat_rooms";
-const GUEST_DEVICE_ID_KEY = "unidorm_chat_guest_device_id";
+const STORAGE_KEY = "inuchat_chat_rooms";
+const LEGACY_STORAGE_KEY = "unidorm_chat_rooms";
+const GUEST_DEVICE_ID_KEY = "inuchat_guest_device_id";
+const LEGACY_GUEST_DEVICE_ID_KEY = "unidorm_chat_guest_device_id";
 const TESTER_PROFILE_KEY = "inuchat_tester_profile";
 const AUTO_SCROLL_THRESHOLD_PX = 80;
 const MAX_HISTORY_LENGTH = 6; // 직전 대화 3턴(6개 메시지) 유지
@@ -32,11 +34,13 @@ const isStoredChatRoom = (item: unknown): item is ChatRoom => {
 };
 
 const getOrCreateGuestDeviceId = (): string => {
-  let deviceId = localStorage.getItem(GUEST_DEVICE_ID_KEY);
+  let deviceId =
+    localStorage.getItem(GUEST_DEVICE_ID_KEY) ||
+    localStorage.getItem(LEGACY_GUEST_DEVICE_ID_KEY);
   if (!deviceId) {
     deviceId = generateUUID();
-    localStorage.setItem(GUEST_DEVICE_ID_KEY, deviceId);
   }
+  localStorage.setItem(GUEST_DEVICE_ID_KEY, deviceId);
   return deviceId;
 };
 
@@ -108,22 +112,32 @@ const getChatErrorMessage = (error: unknown) => {
   return "죄송합니다. 오류가 발생했습니다.";
 };
 
-const createEmptyRoom = (service: "unidorm" | "intip"): ChatRoom => ({
+const ENTRY_ALIASES: Record<string, string> = {
+  unidorm: "unidorm",
+  dorm: "unidorm",
+  dormitory: "unidorm",
+};
+
+const resolveEntryContext = (params: URLSearchParams): string | null => {
+  const raw = (params.get("entry") || params.get("service") || "")
+    .trim()
+    .toLowerCase();
+  if (!raw || raw === "intip" || raw === "inuchat") {
+    return null;
+  }
+  return ENTRY_ALIASES[raw] ?? null;
+};
+
+const createEmptyRoom = (): ChatRoom => ({
   id: Date.now().toString(),
   sessionId: generateUUID(),
   title: "새로운 대화",
   messages: [],
   chatbotType: "special",
-  service,
 });
 
-const ensureGuideRoom = (
-  rooms: ChatRoom[],
-  activeService: "unidorm" | "intip",
-) => {
-  const emptyRoomIndex = rooms.findIndex(
-    (room) => room.messages.length === 0 && room.service === activeService,
-  );
+const ensureGuideRoom = (rooms: ChatRoom[]) => {
+  const emptyRoomIndex = rooms.findIndex((room) => room.messages.length === 0);
 
   if (emptyRoomIndex !== -1) {
     if (emptyRoomIndex === 0) {
@@ -140,7 +154,7 @@ const ensureGuideRoom = (
     };
   }
 
-  const newRoom = createEmptyRoom(activeService);
+  const newRoom = createEmptyRoom();
   return {
     rooms: [newRoom, ...rooms],
     currentRoomId: newRoom.id,
@@ -153,9 +167,7 @@ export const useChat = () => {
     searchParamsRef.current = new URLSearchParams(window.location.search);
   }
 
-  const rawService = searchParamsRef.current.get("service") || "intip";
-  const activeService: "unidorm" | "intip" =
-    rawService.toLowerCase() === "unidorm" ? "unidorm" : "intip";
+  const entryContext = resolveEntryContext(searchParamsRef.current);
 
   const rawTesterGroup = (searchParamsRef.current.get("tester") || "").trim();
   const rawTesterNameParam = (searchParamsRef.current.get("name") || "").trim();
@@ -227,7 +239,8 @@ export const useChat = () => {
     useState<ChatbotType>("special");
 
   const [rooms, setRooms] = useState<ChatRoom[]>(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved =
+      localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
     let initialRooms: ChatRoom[] | null = null;
 
     if (saved) {
@@ -235,8 +248,11 @@ export const useChat = () => {
         const parsed: unknown = JSON.parse(saved);
         if (Array.isArray(parsed)) {
           initialRooms = parsed.filter(isStoredChatRoom).map((room) => ({
-            ...room,
-            service: room.service || "unidorm", // 기존 방 마이그레이션
+            id: room.id,
+            sessionId: room.sessionId,
+            title: room.title,
+            messages: room.messages,
+            chatbotType: room.chatbotType,
           }));
         }
       } catch (error) {
@@ -244,19 +260,12 @@ export const useChat = () => {
       }
     }
 
-    return ensureGuideRoom(
-      initialRooms ?? [createEmptyRoom(activeService)],
-      activeService,
-    ).rooms;
+    return ensureGuideRoom(initialRooms ?? [createEmptyRoom()]).rooms;
   });
 
   const [currentRoomId, setCurrentRoomId] = useState<string>(() => {
     const guideRoom =
-      rooms.find(
-        (room) => room.messages.length === 0 && room.service === activeService,
-      ) ??
-      rooms.find((room) => room.service === activeService) ??
-      rooms[0];
+      rooms.find((room) => room.messages.length === 0) ?? rooms[0];
     return guideRoom.id;
   });
 
@@ -391,15 +400,13 @@ export const useChat = () => {
   }, [currentRoom.messages, isLoading]);
 
   const createNewRoom = () => {
-    const emptyRoom = rooms.find(
-      (room) => room.messages.length === 0 && room.service === activeService,
-    );
+    const emptyRoom = rooms.find((room) => room.messages.length === 0);
     if (emptyRoom) {
       setCurrentRoomId(emptyRoom.id);
       return;
     }
 
-    const newRoom = createEmptyRoom(activeService);
+    const newRoom = createEmptyRoom();
     setRooms((prev) => [newRoom, ...prev]);
     setCurrentRoomId(newRoom.id);
   };
@@ -408,18 +415,13 @@ export const useChat = () => {
     const updatedRooms = rooms.filter((room) => room.id !== id);
 
     if (updatedRooms.length === 0) {
-      const newRoom = createEmptyRoom(activeService);
+      const newRoom = createEmptyRoom();
       setRooms([newRoom]);
       setCurrentRoomId(newRoom.id);
     } else {
       setRooms(updatedRooms);
       if (currentRoomId === id) {
-        const sameServiceRoom = updatedRooms.find(
-          (room) => room.service === activeService,
-        );
-        setCurrentRoomId(
-          sameServiceRoom ? sameServiceRoom.id : updatedRooms[0].id,
-        );
+        setCurrentRoomId(updatedRooms[0].id);
       }
     }
   };
@@ -432,7 +434,7 @@ export const useChat = () => {
 
   const clearHistory = () => {
     if (window.confirm("모든 대화 내역을 삭제할까요?")) {
-      const newRoom = createEmptyRoom(activeService);
+      const newRoom = createEmptyRoom();
       setRooms([newRoom]);
       setCurrentRoomId(newRoom.id);
     }
@@ -576,6 +578,7 @@ export const useChat = () => {
         question: content,
         history,
         sessionId: currentSessionId,
+        ...(entryContext ? { entry: entryContext } : {}),
         ...(isTesterMode && testerProfile
           ? {
               testerGroup: testerProfile.group,
@@ -586,7 +589,7 @@ export const useChat = () => {
 
       for (let attempt = 0; attempt < 2; attempt += 1) {
         try {
-          const response = await fetch(getChatUrl(activeService), {
+          const response = await fetch(getChatUrl(), {
             method: "POST",
             cache: "no-cache",
             headers: {
@@ -762,7 +765,7 @@ export const useChat = () => {
     const normalizedComment = comment?.trim() ? comment.trim() : null;
 
     try {
-      const response = await fetch(getFeedbackUrl(activeService), {
+      const response = await fetch(getFeedbackUrl(), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -806,7 +809,7 @@ export const useChat = () => {
   };
 
   return {
-    activeService,
+    entryContext,
     isTesterMode,
     testerProfile,
     isTesterNameModalOpen,

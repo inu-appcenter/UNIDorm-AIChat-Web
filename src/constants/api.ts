@@ -1,20 +1,9 @@
-export const getChatUrl = (service: "unidorm" | "intip") => {
-  const prefix = service === "intip" ? "/inuchat" : "/unidorm";
-  const baseUrl = import.meta.env.VITE_API_BASE_URL || "https://ai-server.inuappcenter.kr";
-  return `${baseUrl}${prefix}/chat`;
-};
+const getApiBaseUrl = () =>
+  import.meta.env.VITE_API_BASE_URL || "https://ai-server.inuappcenter.kr";
 
-export const getFeedbackUrl = (service: "unidorm" | "intip") => {
-  const prefix = service === "intip" ? "/inuchat" : "/unidorm";
-  const baseUrl = import.meta.env.VITE_API_BASE_URL || "https://ai-server.inuappcenter.kr";
-  return `${baseUrl}${prefix}/feedback`;
-};
+export const getChatUrl = () => `${getApiBaseUrl()}/inuchat/chat`;
 
-export const getClassifyUrl = (service: "unidorm" | "intip") => {
-  const prefix = service === "intip" ? "/inuchat" : "/unidorm";
-  const baseUrl = import.meta.env.VITE_API_BASE_URL || "https://ai-server.inuappcenter.kr";
-  return `${baseUrl}${prefix}/classify`;
-};
+export const getFeedbackUrl = () => `${getApiBaseUrl()}/inuchat/feedback`;
 
 export type ChatbotType = "special" | "general" | "classify";
 

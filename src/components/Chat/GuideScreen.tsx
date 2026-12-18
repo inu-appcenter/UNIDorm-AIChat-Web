@@ -145,10 +145,10 @@ interface GuideScreenProps {
   onSelectGuide: (message: string) => void;
   isAuthenticated: boolean;
   onRequiredLogin: () => void;
-  activeService: "unidorm" | "intip";
+  entryContext?: string | null;
 }
 
-// 기숙사 전용 모드: 이관 FAQ 및 기숙사 공지 기반으로 검증된 15개 질문
+// 기숙사 진입(?service=unidorm / ?entry=unidorm) 시 우선 배치되는 기숙사 예시 질문
 const DORM_MESSAGES = [
   "기숙사 와이파이 비밀번호랑 공유기 위치 알려줘",
   "기숙사 벌점 상쇄 방법 알려줘",
@@ -167,8 +167,8 @@ const DORM_MESSAGES = [
   "기숙사 입사 오리엔테이션(OT) 안내 알려줘",
 ];
 
-// 통합 챗불이(intip): 학생 수요 상위 5개 카테고리에서 1개씩 균형 노출 (총 25개)
-const INTIP_MESSAGE_GROUPS: readonly (readonly string[])[] = [
+// 통합 챗불이: 학생 수요 상위 5개 카테고리 (0..3 학사/공지, 4 기숙사)
+const GENERAL_MESSAGE_GROUPS: readonly (readonly string[])[] = [
   // 1. 장학·등록 (수요 1위)
   [
     "학점 2.50이면 국가장학금 받을 수 있어?",
@@ -201,7 +201,7 @@ const INTIP_MESSAGE_GROUPS: readonly (readonly string[])[] = [
     "학식 메뉴 어디서 확인해?",
     "교내외 봉사활동 실적 등록 어떻게 해?",
   ],
-  // 5. 기숙사 생활 (UniDorm 통합 영역)
+  // 5. 기숙사 생활
   [
     "기숙사 와이파이 비밀번호랑 공유기 위치 알려줘",
     "기숙사 벌점 상쇄 방법 알려줘",
@@ -211,33 +211,42 @@ const INTIP_MESSAGE_GROUPS: readonly (readonly string[])[] = [
   ],
 ];
 
-function pickGuideMessages(service: "unidorm" | "intip"): string[] {
-  if (service === "intip") {
-    return INTIP_MESSAGE_GROUPS.map(
-      (group) => group[Math.floor(Math.random() * group.length)],
-    );
-  }
-  const pool = [...DORM_MESSAGES];
+const shuffle = <T,>(items: readonly T[]): T[] => {
+  const pool = [...items];
   for (let i = pool.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return pool.slice(0, 5);
+  return pool;
+};
+
+const pickOne = (items: readonly string[]): string =>
+  items[Math.floor(Math.random() * items.length)];
+
+function pickGuideMessages(entryContext: string | null): string[] {
+  if (entryContext === "unidorm") {
+    const dormQuestions = shuffle(DORM_MESSAGES).slice(0, 3);
+    const academicGroups = shuffle(GENERAL_MESSAGE_GROUPS.slice(0, 4)).slice(
+      0,
+      2,
+    );
+    const academicQuestions = academicGroups.map(pickOne);
+    return [...dormQuestions, ...academicQuestions];
+  }
+
+  return GENERAL_MESSAGE_GROUPS.map(pickOne);
 }
 
 export const GuideScreen: React.FC<GuideScreenProps> = ({
   onSelectGuide,
   isAuthenticated,
   onRequiredLogin,
-  activeService,
+  entryContext = null,
 }) => {
   const [windowHeight, setWindowHeight] = useState(() =>
     typeof window !== "undefined" ? window.innerHeight : 800,
   );
-  const [guideByService] = useState(() => ({
-    intip: pickGuideMessages("intip"),
-    unidorm: pickGuideMessages("unidorm"),
-  }));
+  const [guideMessages] = useState(() => pickGuideMessages(entryContext));
 
   useEffect(() => {
     const handleResize = () => setWindowHeight(window.innerHeight);
@@ -253,8 +262,8 @@ export const GuideScreen: React.FC<GuideScreenProps> = ({
   }, [windowHeight]);
 
   const visibleMessages = useMemo(() => {
-    return guideByService[activeService].slice(0, visibleCount);
-  }, [guideByService, activeService, visibleCount]);
+    return guideMessages.slice(0, visibleCount);
+  }, [guideMessages, visibleCount]);
 
   const handleClick = (message: string) => {
     if (!isAuthenticated) {
@@ -270,33 +279,18 @@ export const GuideScreen: React.FC<GuideScreenProps> = ({
     onSelectGuide(message);
   };
 
-  const getTitleText = () => {
-    if (activeService === "intip") {
-      return `안녕하세요!\n인천대학교 학사 AI 챗봇, 챗불이에요!`;
-    } else if (activeService === "unidorm") {
-      return `안녕하세요! 기숙사 생활을 더 편하게\n만들어줄 챗불이에요!`;
-    }
-    return `안녕하세요!\n인천대학교 학사 AI 챗봇, 챗불이에요!`;
-  };
-
-  const getSubtitleText = () => {
-    if (activeService === "intip") {
-      return `학사·장학·졸업 규정부터 최신 공지,\n기숙사 생활 정보까지 물어보세요.`;
-    } else if (activeService === "unidorm") {
-      return `기숙사 규정과 공지사항을\n바탕으로 안내해 드려요.`;
-    }
-
-    return `대학 규정과 공지사항을\n바탕으로 안내해 드려요.`;
-  };
-
   return (
     <GuideScreenContainer>
       <LogoContainer>
         <LogoImage src={ChatbotLogo} alt="챗불이 로고" />
       </LogoContainer>
       <TextBlock>
-        <TitleText>{getTitleText()}</TitleText>
-        <SubtitleText>{getSubtitleText()}</SubtitleText>
+        <TitleText>
+          {"안녕하세요!\n인천대학교 AI 챗봇, 챗불이에요!"}
+        </TitleText>
+        <SubtitleText>
+          {"학사·장학·졸업 규정부터 최신 공지,\n기숙사 생활 정보까지 한곳에서 물어보세요."}
+        </SubtitleText>
       </TextBlock>
       <ChipsContainer>
         {visibleMessages.map((message, index) => (

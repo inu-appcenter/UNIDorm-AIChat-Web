@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react";
 import styled from "styled-components";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
 import remarkMath from "remark-math";
@@ -588,17 +588,17 @@ const preprocessMarkdown = (rawText: string): string => {
   // 7. 마크다운 볼드(**) 내부의 따옴표나 괄호가 CommonMark flanking 규칙을 깨뜨리지 않도록 보정
   // 7-1. **'텍스트'**, **"텍스트"**, **(텍스트)** 등 양끝이 구두점으로 감싸진 경우 바깥으로 이동
   text = text.replace(
-    /\*\*([`'""‘’“”\(\[\{<])([^*]+?)([`'""‘’“”\)\]\}>])\*\*/g,
+    /\*\*([`'""‘’“”([{<])([^*]+?)([`'""‘’“”)\]}>])\*\*/g,
     "$1**$2**$3",
   );
   // 7-2. **텍스트(부연)**조사 처럼 닫는 볼드 앞이 구두점이고 뒤에 한글/영문이 바로 붙어 right-flanking이 실패하는 경우 보정
   text = text.replace(
-    /\*\*([^*]+?)([`'""‘’“”\)\]\}]+)\*\*([가-힣a-zA-Z0-9])/g,
+    /\*\*([^*]+?)([`'""‘’“”)\]}]+)\*\*([가-힣a-zA-Z0-9])/g,
     "**$1**$2$3",
   );
   // 7-3. 단어**'텍스트'** 처럼 여는 볼드 뒤가 구두점이고 앞이 한글/영문이라 left-flanking이 실패하는 경우 보정
   text = text.replace(
-    /([가-힣a-zA-Z0-9])\*\*([`'""‘’“”\(\[\{<]+)([^*]+?)\*\*/g,
+    /([가-힣a-zA-Z0-9])\*\*([`'""‘’“”([{<]+)([^*]+?)\*\*/g,
     "$1$2**$3**",
   );
 
@@ -663,54 +663,30 @@ const wrapTextWithSpans = (children: React.ReactNode): React.ReactNode => {
   return children;
 };
 
-const markdownComponents: any = {
-  p: ({ children }: { children: React.ReactNode }) => (
-    <p>{wrapTextWithSpans(children)}</p>
-  ),
-  li: ({ children }: { children: React.ReactNode }) => (
-    <li>{wrapTextWithSpans(children)}</li>
-  ),
-  strong: ({ children }: { children: React.ReactNode }) => (
-    <strong>{wrapTextWithSpans(children)}</strong>
-  ),
-  em: ({ children }: { children: React.ReactNode }) => (
-    <em>{wrapTextWithSpans(children)}</em>
-  ),
-  h1: ({ children }: { children: React.ReactNode }) => (
-    <h1>{wrapTextWithSpans(children)}</h1>
-  ),
-  h2: ({ children }: { children: React.ReactNode }) => (
-    <h2>{wrapTextWithSpans(children)}</h2>
-  ),
-  h3: ({ children }: { children: React.ReactNode }) => (
-    <h3>{wrapTextWithSpans(children)}</h3>
-  ),
-  h4: ({ children }: { children: React.ReactNode }) => (
-    <h4>{wrapTextWithSpans(children)}</h4>
-  ),
-  h5: ({ children }: { children: React.ReactNode }) => (
-    <h5>{wrapTextWithSpans(children)}</h5>
-  ),
-  h6: ({ children }: { children: React.ReactNode }) => (
-    <h6>{wrapTextWithSpans(children)}</h6>
-  ),
-  blockquote: ({ children }: { children: React.ReactNode }) => (
+const markdownComponents: Components = {
+  p: ({ children }) => <p>{wrapTextWithSpans(children)}</p>,
+  li: ({ children }) => <li>{wrapTextWithSpans(children)}</li>,
+  strong: ({ children }) => <strong>{wrapTextWithSpans(children)}</strong>,
+  em: ({ children }) => <em>{wrapTextWithSpans(children)}</em>,
+  h1: ({ children }) => <h1>{wrapTextWithSpans(children)}</h1>,
+  h2: ({ children }) => <h2>{wrapTextWithSpans(children)}</h2>,
+  h3: ({ children }) => <h3>{wrapTextWithSpans(children)}</h3>,
+  h4: ({ children }) => <h4>{wrapTextWithSpans(children)}</h4>,
+  h5: ({ children }) => <h5>{wrapTextWithSpans(children)}</h5>,
+  h6: ({ children }) => <h6>{wrapTextWithSpans(children)}</h6>,
+  blockquote: ({ children }) => (
     <blockquote>{wrapTextWithSpans(children)}</blockquote>
   ),
-  table: ({ children, ...props }: any) => (
-    <div style={{ overflowX: "auto", margin: "8px 0" }}>
-      <table {...props}>{children}</table>
-    </div>
-  ),
-  a: ({
-    children,
-    href,
-    ...props
-  }: {
-    children: React.ReactNode;
-    href?: string;
-    [key: string]: any;
-  }) => {
+  table: ({ node, children, ...props }) => {
+    void node;
+    return (
+      <div style={{ overflowX: "auto", margin: "8px 0" }}>
+        <table {...props}>{children}</table>
+      </div>
+    );
+  },
+  a: ({ node, children, href, ...props }) => {
+    void node;
     if (!href || !href.trim()) {
       return null;
     }

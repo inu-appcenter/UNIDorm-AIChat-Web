@@ -113,8 +113,7 @@ const PrimaryButton = styled.button`
   }
 `;
 
-export const TesterNameModal: React.FC<TesterNameModalProps> = ({
-  isOpen,
+const TesterNameModalContent: React.FC<Omit<TesterNameModalProps, "isOpen">> = ({
   initialName,
   canDismiss,
   onSubmit,
@@ -125,15 +124,12 @@ export const TesterNameModal: React.FC<TesterNameModalProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      setName(initialName);
-      setError("");
-      requestAnimationFrame(() => inputRef.current?.focus());
-    }
-  }, [isOpen, initialName]);
+    const frameId = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => cancelAnimationFrame(frameId);
+  }, []);
 
   useEffect(() => {
-    if (!isOpen || !canDismiss) return;
+    if (!canDismiss) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onClose();
@@ -141,9 +137,7 @@ export const TesterNameModal: React.FC<TesterNameModalProps> = ({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, canDismiss, onClose]);
-
-  if (!isOpen) return null;
+  }, [canDismiss, onClose]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,4 +187,9 @@ export const TesterNameModal: React.FC<TesterNameModalProps> = ({
       </ModalCard>
     </Backdrop>
   );
+};
+
+export const TesterNameModal: React.FC<TesterNameModalProps> = (props) => {
+  if (!props.isOpen) return null;
+  return <TesterNameModalContent key={props.initialName} {...props} />;
 };

@@ -270,7 +270,6 @@ export const useChat = () => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [isAuthenticated] = useState<boolean>(true);
-  const [loginStatus] = useState<"idle" | "loading" | "success">("idle");
 
   const chatAreaRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -445,6 +444,7 @@ export const useChat = () => {
     isComplete = false,
     buttons?: ChatButton[],
     messageId?: string,
+    isError = false,
   ) => {
     setRooms((prev) =>
       prev.map((room) => {
@@ -459,6 +459,7 @@ export const useChat = () => {
             ...messages[messages.length - 1],
             content,
             isComplete,
+            isError,
             buttons,
             ...(messageId ? { messageId } : {}),
           };
@@ -469,6 +470,7 @@ export const useChat = () => {
             content,
             timestamp: Date.now(),
             isComplete,
+            isError,
             buttons,
             ...(messageId ? { messageId } : {}),
           });
@@ -708,7 +710,7 @@ export const useChat = () => {
     } catch (error) {
       if (isAbortError(error)) return;
       console.error("Chat error:", error);
-      updateAiMessage(getChatErrorMessage(error), true);
+      updateAiMessage(getChatErrorMessage(error), true, undefined, undefined, true);
     } finally {
       if (abortControllerRef.current === controller) {
         setIsLoading(false);
@@ -834,7 +836,6 @@ export const useChat = () => {
     setCurrentRoomId,
     isLoading,
     isAuthenticated,
-    loginStatus,
     chatAreaRef,
     selectedChatbotType,
     setSelectedChatbotType,

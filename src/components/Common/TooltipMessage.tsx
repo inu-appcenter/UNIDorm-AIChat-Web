@@ -133,14 +133,24 @@ function FloatingTooltipMessage({
   const updateFloatingCoordinates = useCallback(() => {
     const rect = anchorRef.current?.getBoundingClientRect();
 
-    if (!rect) {
+    if (
+      !rect ||
+      rect.bottom < 64 ||
+      rect.top > window.innerHeight - 90
+    ) {
       setFloatingCoordinates(null);
       return;
     }
 
+    const rawLeft = getFloatingLeft(rect, align);
+    const clampedLeft = Math.min(
+      Math.max(rawLeft, 16 + window.scrollX),
+      window.innerWidth - 16 + window.scrollX,
+    );
+
     setFloatingCoordinates({
       top: (position === "top" ? rect.top : rect.bottom) + window.scrollY,
-      left: getFloatingLeft(rect, align),
+      left: clampedLeft,
     });
   }, [align, anchorRef, position]);
 
@@ -276,16 +286,17 @@ const TooltipContainer = styled.div<{
   $floating: boolean;
   $floatingCoordinates: FloatingCoordinates | null;
 }>`
-  position: absolute;
-  z-index: 5;
+  position: ${({ $floating }) => ($floating ? "fixed" : "absolute")};
+  z-index: 30;
   width: ${({ $width }) => ($width === "fit-content" ? "max-content" : $width)};
+  max-width: calc(100vw - 32px);
   ${({ $minWidth }) => $minWidth && `min-width: ${$minWidth};`}
-  padding: 10px 22px;
+  padding: 10px 26px 10px 16px;
   color: #fff;
   font-size: 12px;
   text-align: center;
   cursor: pointer;
-  white-space: pre;
+  white-space: pre-line;
   line-height: 1.5;
   background-color: ${TOOLTIP_BG};
   backdrop-filter: blur(8px);
@@ -346,18 +357,25 @@ const Arrow = styled.div<{ $position: TooltipPosition; $align: TooltipAlign }>`
 
 const CloseButton = styled.button`
   position: absolute;
-  top: 5px;
-  right: 8px;
+  top: 2px;
+  right: 2px;
+  min-width: 28px;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
   background: transparent;
   border: none;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.72);
   font-size: 14px;
   cursor: pointer;
   padding: 0;
   line-height: 1;
-  transition: color 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease;
 
   &:hover {
     color: #fff;
+    background-color: rgba(255, 255, 255, 0.12);
   }
 `;

@@ -25,6 +25,7 @@ import {
 const MessageRow = styled.div<{ $isUser: boolean }>`
   width: 100%;
   max-width: 800px;
+  min-width: 0;
   display: flex;
   justify-content: ${(props) => (props.$isUser ? "flex-end" : "flex-start")};
   margin-bottom: 24px;
@@ -37,6 +38,7 @@ const BubbleContainer = styled.div<{ $isUser: boolean }>`
   align-items: ${(props) => (props.$isUser ? "flex-end" : "flex-start")};
   max-width: ${(props) => (props.$isUser ? "80%" : "100%")};
   width: ${(props) => (props.$isUser ? "auto" : "100%")};
+  min-width: 0;
 `;
 
 const MessageBubble = styled.div<{ $isUser: boolean; $isError?: boolean }>`
@@ -44,23 +46,25 @@ const MessageBubble = styled.div<{ $isUser: boolean; $isError?: boolean }>`
   font-size: ${(props) => (props.$isUser ? "16px" : "15px")};
   line-height: ${(props) => (props.$isUser ? "22px" : "1.6")};
   font-weight: ${(props) => (props.$isUser ? "400" : "inherit")};
+  min-width: 0;
+  max-width: 100%;
   word-break: keep-all;
   overflow-wrap: anywhere;
 
   background-color: ${(props) => {
-    if (props.$isError) return "#fff1f0";
-    return props.$isUser ? COLORS.figmaBlue : "transparent";
+    if (props.$isError) return "var(--bg-error)";
+    return props.$isUser ? "var(--accent-primary)" : "transparent";
   }};
 
   backdrop-filter: none;
 
   color: ${(props) => {
-    if (props.$isError) return "#ff4d4f";
-    return props.$isUser ? "#ffffff" : COLORS.textDark;
+    if (props.$isError) return "var(--text-error)";
+    return props.$isUser ? "#ffffff" : "var(--text-primary)";
   }};
 
   border: ${(props) => {
-    if (props.$isError) return "1px solid #ffa39e";
+    if (props.$isError) return "1px solid var(--border-error)";
     return "none";
   }};
 
@@ -106,7 +110,8 @@ const MessageBubble = styled.div<{ $isUser: boolean; $isError?: boolean }>`
   }
 
   a {
-    color: ${(props) => (props.$isUser ? "#ffd700" : COLORS.inuBlue)};
+    color: ${(props) =>
+      props.$isUser ? "var(--accent-link-user)" : "var(--accent-inu)"};
     text-decoration: underline;
     font-weight: 500;
     word-break: break-all;
@@ -129,7 +134,7 @@ const MessageBubble = styled.div<{ $isUser: boolean; $isError?: boolean }>`
   }
 
   code {
-    background-color: rgba(0, 0, 0, 0.05);
+    background-color: var(--bg-code);
     padding: 2px 6px;
     border-radius: 4px;
     font-family: monospace;
@@ -137,10 +142,11 @@ const MessageBubble = styled.div<{ $isUser: boolean; $isError?: boolean }>`
   }
 
   pre {
-    background-color: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background-color: var(--bg-pre);
+    border: 1px solid var(--border-code);
     border-radius: 6px;
     padding: 10px 14px;
+    max-width: 100%;
     overflow-x: auto;
     margin: 8px 0;
 
@@ -155,10 +161,10 @@ const MessageBubble = styled.div<{ $isUser: boolean; $isError?: boolean }>`
   blockquote {
     margin: 8px 0;
     padding: 6px 12px;
-    border-left: 3.5px solid ${COLORS.figmaBlue};
-    background-color: rgba(0, 122, 255, 0.04);
+    border-left: 3.5px solid var(--accent-primary);
+    background-color: var(--bg-blockquote);
     border-radius: 0 6px 6px 0;
-    color: #4a5568;
+    color: var(--text-secondary);
 
     p {
       margin: 0;
@@ -167,7 +173,7 @@ const MessageBubble = styled.div<{ $isUser: boolean; $isError?: boolean }>`
 
   hr {
     border: none;
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid var(--border-code);
     margin: 14px 0;
   }
 
@@ -180,20 +186,20 @@ const MessageBubble = styled.div<{ $isUser: boolean; $isError?: boolean }>`
   }
 
   th {
-    background-color: rgba(0, 122, 255, 0.08);
-    color: ${COLORS.textDark};
+    background-color: var(--bg-table-head);
+    color: var(--text-primary);
     font-weight: 600;
     padding: 8px 12px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border-code);
   }
 
   td {
     padding: 8px 12px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border-code);
   }
 
   tr:nth-child(even) td {
-    background-color: rgba(0, 0, 0, 0.015);
+    background-color: var(--bg-table-stripe);
   }
 
   input[type="checkbox"] {
@@ -203,6 +209,7 @@ const MessageBubble = styled.div<{ $isUser: boolean; $isError?: boolean }>`
 
   /* KaTeX Math Styles */
   .katex-display {
+    max-width: 100%;
     overflow-x: auto;
     overflow-y: hidden;
     padding: 8px 0;
@@ -210,6 +217,12 @@ const MessageBubble = styled.div<{ $isUser: boolean; $isError?: boolean }>`
   }
 
   .katex {
+    display: inline-block;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    vertical-align: middle;
+    padding: 2px 0;
     font-size: 1.05em;
     text-rendering: auto;
   }
@@ -221,26 +234,34 @@ const MessageFooter = styled.div<{ $isUser: boolean }>`
   gap: 8px;
   margin-top: 6px;
   font-size: 11px;
-  color: #999999;
+  color: var(--text-muted);
   flex-direction: ${(props) => (props.$isUser ? "row-reverse" : "row")};
 `;
 
 const ActionButton = styled.button`
   background: none;
   border: none;
-  padding: 4px;
+  padding: 4px 8px;
+  min-width: 28px;
+  min-height: 28px;
   cursor: pointer;
-  color: #999;
+  color: var(--text-muted);
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
   border-radius: 4px;
   font-size: 11px;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease;
 
   &:hover {
-    color: ${COLORS.textDark};
-    background-color: rgba(0, 0, 0, 0.05);
+    color: var(--text-primary);
+    background-color: var(--bg-hover);
+  }
+
+  @media (max-width: 768px) {
+    min-width: 36px;
+    min-height: 36px;
   }
 `;
 
@@ -272,15 +293,15 @@ const StyledButtonLink = styled.a<{ $primary?: boolean }>`
   cursor: pointer;
 
   background-color: ${(props) =>
-    props.$primary ? COLORS.figmaBlue : "#ffffff"};
+    props.$primary ? "var(--accent-primary)" : "var(--bg-surface)"};
   color: ${(props) =>
-    props.$primary ? "#ffffff" : COLORS.figmaBlue} !important;
-  border: 1.5px solid ${COLORS.figmaBlue};
+    props.$primary ? "#ffffff" : "var(--accent-primary)"} !important;
+  border: 1.5px solid var(--accent-primary);
   box-shadow: 0 2px 6px rgba(0, 122, 255, 0.08);
 
   &:hover {
     background-color: ${(props) =>
-      props.$primary ? "#0056b3" : "rgba(225, 236, 255, 0.2)"};
+      props.$primary ? "var(--accent-primary-hover)" : "var(--bg-chip-hover)"};
     transform: translateY(-1.5px);
     box-shadow: 0 4px 12px rgba(0, 122, 255, 0.15);
   }
@@ -303,6 +324,7 @@ interface ChatMessageProps {
   content: string;
   timestamp?: number | Date;
   isError?: boolean;
+  isComplete?: boolean;
   isLast?: boolean;
   onRetry?: () => void;
   onRegenerate?: () => void;
@@ -335,8 +357,8 @@ const InlineFeedbackPanel = styled.div`
   margin-top: 10px;
   padding: 14px 16px;
   border-radius: 14px;
-  background-color: #f9fafb;
-  border: 1px solid #e5e8eb;
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-default);
   width: 100%;
   box-sizing: border-box;
 `;
@@ -349,7 +371,7 @@ const FeedbackPanelHeader = styled.div`
   margin-bottom: 10px;
   font-size: 13px;
   font-weight: 600;
-  color: ${COLORS.textDark};
+  color: var(--text-primary);
 `;
 
 const ReasonChipGroup = styled.div`
@@ -365,10 +387,13 @@ const ReasonChip = styled.button<{ $selected: boolean }>`
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  border: 1px solid ${(props) => (props.$selected ? COLORS.inuBlue : "#d9dee5")};
-  background-color: ${(props) => (props.$selected ? "#eef4ff" : "#ffffff")};
-  color: ${(props) => (props.$selected ? COLORS.inuBlue : COLORS.textMuted)};
-  transition: all 0.15s ease;
+  border: 1px solid
+    ${(props) => (props.$selected ? "var(--accent-inu)" : "var(--border-input)")};
+  background-color: ${(props) =>
+    props.$selected ? "var(--bg-badge)" : "var(--bg-surface)"};
+  color: ${(props) =>
+    props.$selected ? "var(--accent-inu)" : "var(--text-muted)"};
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 `;
 
 const FeedbackTextarea = styled.textarea`
@@ -377,17 +402,16 @@ const FeedbackTextarea = styled.textarea`
   min-height: 64px;
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid #d9dee5;
-  background-color: #ffffff;
+  border: 1px solid var(--border-input);
+  background-color: var(--bg-surface);
   font-size: 13px;
   line-height: 1.45;
-  color: ${COLORS.textDark};
+  color: var(--text-primary);
   resize: vertical;
   font-family: inherit;
-  outline: none;
 
   &:focus {
-    border-color: ${COLORS.inuBlue};
+    border-color: var(--accent-inu);
   }
 `;
 
@@ -401,22 +425,22 @@ const FeedbackPanelFooter = styled.div`
 
 const FeedbackStatusText = styled.span<{ $isError?: boolean }>`
   font-size: 12px;
-  color: ${(props) => (props.$isError ? "#f04452" : "#04b05c")};
+  color: ${(props) => (props.$isError ? "var(--text-error)" : "#04b05c")};
 `;
 
 const FeedbackSubmitButton = styled.button`
   padding: 7px 14px;
   border-radius: 10px;
   border: none;
-  background-color: ${COLORS.inuBlue};
+  background-color: var(--accent-inu);
   color: #ffffff;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 
   &:disabled {
-    background-color: #e5e8eb;
-    color: #8b95a1;
+    background-color: var(--bg-disabled);
+    color: var(--text-disabled);
     cursor: not-allowed;
   }
 `;
@@ -425,9 +449,9 @@ const SavedFeedbackSummary = styled.div`
   margin-top: 8px;
   padding: 8px 12px;
   border-radius: 10px;
-  background-color: #f2f4f6;
+  background-color: var(--bg-saved-feedback);
   font-size: 12px;
-  color: ${COLORS.textMuted};
+  color: var(--text-muted);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -663,7 +687,7 @@ const wrapTextWithSpans = (children: React.ReactNode): React.ReactNode => {
   return children;
 };
 
-const markdownComponents: Components = {
+const streamingMarkdownComponents: Components = {
   p: ({ children }) => <p>{wrapTextWithSpans(children)}</p>,
   li: ({ children }) => <li>{wrapTextWithSpans(children)}</li>,
   strong: ({ children }) => <strong>{wrapTextWithSpans(children)}</strong>,
@@ -680,7 +704,14 @@ const markdownComponents: Components = {
   table: ({ node, children, ...props }) => {
     void node;
     return (
-      <div style={{ overflowX: "auto", margin: "8px 0" }}>
+      <div
+        style={{
+          width: "100%",
+          maxWidth: "100%",
+          overflowX: "auto",
+          margin: "8px 0",
+        }}
+      >
         <table {...props}>{children}</table>
       </div>
     );
@@ -698,11 +729,41 @@ const markdownComponents: Components = {
   },
 };
 
+const staticMarkdownComponents: Components = {
+  table: ({ node, children, ...props }) => {
+    void node;
+    return (
+      <div
+        style={{
+          width: "100%",
+          maxWidth: "100%",
+          overflowX: "auto",
+          margin: "8px 0",
+        }}
+      >
+        <table {...props}>{children}</table>
+      </div>
+    );
+  },
+  a: ({ node, children, href, ...props }) => {
+    void node;
+    if (!href || !href.trim()) {
+      return null;
+    }
+    return (
+      <a {...props} href={href} target="_blank" rel="noopener noreferrer">
+        {renderLinkText(children, href)}
+      </a>
+    );
+  },
+};
+
 export const ChatMessage: React.FC<ChatMessageProps> = ({
   role,
   content,
   timestamp,
   isError,
+  isComplete = true,
   isLast,
   onRetry,
   onRegenerate,
@@ -745,6 +806,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
   };
 
   const openFeedbackPanelWithScore = (score: 1 | -1) => {
+    onCloseTooltip?.();
     setDraftScore(score);
     setFeedbackSubmitError("");
     setIsFeedbackPanelOpen(true);
@@ -835,6 +897,9 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
     }
 
     const processed = preprocessMarkdown(content);
+    const activeMarkdownComponents = isComplete
+      ? staticMarkdownComponents
+      : streamingMarkdownComponents;
 
     return (
       <ReactMarkdown
@@ -844,7 +909,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
           remarkMath,
         ]}
         rehypePlugins={[rehypeKatex]}
-        components={markdownComponents}
+        components={activeMarkdownComponents}
       >
         {processed}
       </ReactMarkdown>
@@ -855,6 +920,10 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
     if (isUser || !buttons || buttons.length === 0) {
       return renderContent();
     }
+
+    const activeMarkdownComponents = isComplete
+      ? staticMarkdownComponents
+      : streamingMarkdownComponents;
 
     const renderMarkdown = (value: string, key: React.Key) => {
       if (!value.trim()) return null;
@@ -870,7 +939,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
             remarkMath,
           ]}
           rehypePlugins={[rehypeKatex]}
-          components={markdownComponents}
+          components={activeMarkdownComponents}
         >
           {processed}
         </ReactMarkdown>
@@ -931,9 +1000,9 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
           <MessageFooter $isUser={isUser}>
             {timestamp && <span>{formatTime(timestamp)}</span>}
 
-            {!isUser && !isError && content && (
+            {!isUser && !isError && content && isComplete && (
               <>
-                <ActionButton onClick={handleCopy} title="답변 복사">
+                <ActionButton type="button" onClick={handleCopy} title="답변 복사">
                   {copied ? (
                     <Check size={12} color="#52c41a" />
                   ) : (
@@ -944,6 +1013,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
 
                 {isLast && onRegenerate && (
                   <ActionButton
+                    type="button"
                     onClick={() => handleAuthAction(onRegenerate)}
                     title="다시 생성"
                   >
@@ -962,6 +1032,8 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                     }}
                   >
                     <ActionButton
+                      type="button"
+                      aria-label="좋아요"
                       onClick={() =>
                         handleAuthAction(() => {
                           onFeedback(
@@ -977,16 +1049,18 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                       title="좋아요"
                       style={
                         feedbackScore === 1
-                          ? { color: COLORS.inuBlue, fontWeight: 600 }
+                          ? { color: "var(--accent-inu)", fontWeight: 600 }
                           : undefined
                       }
                     >
                       <ThumbsUp
-                        size={12}
-                        color={feedbackScore === 1 ? COLORS.inuBlue : undefined}
+                        size={14}
+                        color={feedbackScore === 1 ? "var(--accent-inu)" : undefined}
                       />
                     </ActionButton>
                     <ActionButton
+                      type="button"
+                      aria-label="싫어요"
                       onClick={() =>
                         handleAuthAction(() => {
                           onFeedback(
@@ -1002,13 +1076,13 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                       title="싫어요"
                       style={
                         feedbackScore === -1
-                          ? { color: "#ff4d4f", fontWeight: 600 }
+                          ? { color: "var(--text-error)", fontWeight: 600 }
                           : undefined
                       }
                     >
                       <ThumbsDown
-                        size={12}
-                        color={feedbackScore === -1 ? "#ff4d4f" : undefined}
+                        size={14}
+                        color={feedbackScore === -1 ? "var(--text-error)" : undefined}
                       />
                     </ActionButton>
 
@@ -1035,12 +1109,13 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
                       </ActionButton>
                     )}
 
-                    {showTooltip && onCloseTooltip && (
+                    {showTooltip && onCloseTooltip && !isFeedbackPanelOpen && (
                       <TooltipMessage
                         message="챗불이가 더 똑똑해지도록\n도와주세요!"
                         onClose={onCloseTooltip}
-                        position="top"
-                        align="center"
+                        position="bottom"
+                        align="left"
+                        anchorRef={feedbackAnchorRef}
                       />
                     )}
                   </div>
@@ -1050,8 +1125,9 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
 
             {isError && onRetry && (
               <ActionButton
+                type="button"
                 onClick={() => handleAuthAction(onRetry)}
-                style={{ color: "#ff4d4f" }}
+                style={{ color: "var(--text-error)" }}
               >
                 <RefreshCw size={12} /> 재시도
               </ActionButton>

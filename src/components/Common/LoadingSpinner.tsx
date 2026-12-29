@@ -7,7 +7,7 @@ const spin = keyframes`
   100% { transform: rotate(360deg); }
 `;
 
-const SpinnerWrapper = styled.div<{ overlay?: boolean }>`
+const SpinnerWrapper = styled.div<{ $overlay?: boolean }>`
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -15,18 +15,18 @@ const SpinnerWrapper = styled.div<{ overlay?: boolean }>`
   padding: 48px;
   gap: 16px;
   text-align: center;
-  color: #888;
+  color: var(--text-muted);
   font-size: 14px;
 
-  ${({ overlay }) =>
-    overlay &&
+  ${({ $overlay }) =>
+    $overlay &&
     css`
       position: fixed;
       top: 0;
       left: 0;
       width: 100vw;
       height: 100vh;
-      background-color: rgba(255, 255, 255, 0.4);
+      background-color: var(--overlay-scrim);
       z-index: 9999;
       padding: 0;
     `}
@@ -36,7 +36,7 @@ const Spinner = styled.div`
   width: 36px;
   height: 36px;
   border: 4px solid rgba(0, 0, 0, 0.1);
-  border-left-color: #007bff;
+  border-left-color: var(--accent-primary);
   border-radius: 50%;
   animation: ${spin} 1s linear infinite;
 `;
@@ -70,7 +70,7 @@ export default function LoadingSpinner({
   status = "loading",
 }: LoadingSpinnerProps) {
   return (
-    <SpinnerWrapper overlay={overlay}>
+    <SpinnerWrapper $overlay={overlay}>
       {status === "success" ? (
         <SuccessIcon>
           <Check size={24} strokeWidth={3} />
@@ -78,7 +78,7 @@ export default function LoadingSpinner({
       ) : (
         <Spinner />
       )}
-      {message && <p style={{ fontWeight: 600, color: "#333" }}>{message}</p>}
+      {message && <p style={{ fontWeight: 600, color: "var(--text-primary)" }}>{message}</p>}
     </SpinnerWrapper>
   );
 }

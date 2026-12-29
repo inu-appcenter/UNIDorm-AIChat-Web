@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import styled from "styled-components";
 import { GlobalStyle } from "./styles/GlobalStyle";
 import { useChat } from "./hooks/useChat";
@@ -9,18 +9,44 @@ import {
   MainArea,
   AmbientOrb,
 } from "./components/Layout/AppLayout";
-import LoadingSpinner from "./components/Common/LoadingSpinner";
 import { ChatHeader } from "./components/Chat/ChatHeader";
 import { ChatArea } from "./components/Chat/ChatArea";
 import { ChatMessage } from "./components/Chat/ChatMessage";
 import { ChatInput } from "./components/Chat/ChatInput";
 import { GuideScreen } from "./components/Chat/GuideScreen";
 import { TesterNameModal } from "./components/Chat/TesterNameModal";
-import { COLORS } from "./constants/colors";
 import ellipse2 from "./assets/ellipse2.svg";
 
 export default function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth > 768);
+  const [isOffline, setIsOffline] = useState(() =>
+    typeof navigator !== "undefined" ? !navigator.onLine : false,
+  );
+
+  useEffect(() => {
+    const handleOnline = () => setIsOffline(false);
+    const handleOffline = () => setIsOffline(true);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
+    const mq = window.matchMedia("(max-width: 768px)");
+    const handleChange = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        setIsSidebarOpen(false);
+      }
+    };
+    mq.addEventListener("change", handleChange);
+    return () => mq.removeEventListener("change", handleChange);
+  }, []);
   const {
     entryContext,
     isTesterMode,
@@ -34,7 +60,6 @@ export default function App() {
     setCurrentRoomId,
     isLoading,
     isAuthenticated,
-    loginStatus,
     handleRequiredLogin,
     createNewRoom,
     deleteRoom,
@@ -90,16 +115,9 @@ export default function App() {
   return (
     <>
       <GlobalStyle />
-      <AppContainer>
-        {loginStatus !== "idle" && (
-          <LoadingSpinner
-            overlay
-            status={loginStatus as "loading" | "success"}
-            message={
-              loginStatus === "loading" ? "로그인 중입니다..." : "로그인 성공!"
-            }
-          />
-        )}
+      <AppContainer
+        inert={isTesterMode && isTesterNameModalOpen ? true : undefined}
+      >
         <Overlay
           $isOpen={isSidebarOpen}
           onClick={() => setIsSidebarOpen(false)}
@@ -127,6 +145,12 @@ export default function App() {
             testerName={testerProfile?.name}
             onOpenTesterModal={() => setIsTesterNameModalOpen(true)}
           />
+
+          {isOffline && (
+            <OfflineBanner role="status" aria-live="polite">
+              오프라인 상태예요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.
+            </OfflineBanner>
+          )}
 
           <ChatArea ref={chatAreaRef}>
             {currentRoom.messages.length === 0 ? (
@@ -160,6 +184,7 @@ export default function App() {
                         content={msg.content}
                         timestamp={msg.timestamp}
                         isError={msg.isError}
+                        isComplete={msg.isComplete ?? true}
                         buttons={msg.buttons}
                         isLast={index === currentRoom.messages.length - 1}
                         serverMsgId={msg.messageId}
@@ -234,12 +259,26 @@ export default function App() {
   );
 }
 
+const OfflineBanner = styled.div`
+  width: 100%;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+  background-color: var(--bg-error);
+  color: var(--text-error);
+  border-bottom: 1px solid var(--border-error);
+  z-index: 9;
+  flex-shrink: 0;
+  word-break: keep-all;
+`;
+
 const Disclaimer = styled.div`
   font-size: 11px;
-  color: ${COLORS.textMuted};
-  //text-align: center;
+  color: var(--text-muted);
+  text-align: left;
   padding: 10px 0px;
-  opacity: 0.7;
+  opacity: 1;
   line-height: 1.4;
   width: 100%;
   max-width: 800px;
@@ -267,13 +306,13 @@ const DateSeparatorContainer = styled.div`
 const DateLine = styled.div`
   flex: 1;
   height: 1px;
-  background-color: #eeeeee;
+  background-color: var(--border-divider);
 `;
 
 const DateText = styled.div`
   padding: 0 16px;
   font-size: 12px;
   font-weight: 600;
-  color: #999999;
+  color: var(--text-muted);
   background-color: transparent;
 `;

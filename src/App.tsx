@@ -276,7 +276,7 @@ const OfflineBanner = styled.div`
 const Disclaimer = styled.div`
   font-size: 11px;
   color: var(--text-muted);
-  text-align: center;
+  text-align: left;
   padding: 10px 0px;
   opacity: 1;
   line-height: 1.4;

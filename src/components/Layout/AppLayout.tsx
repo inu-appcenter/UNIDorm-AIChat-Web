@@ -8,7 +8,7 @@ export const AppContainer = styled.div`
   right: 0;
   bottom: 0;
   height: 100dvh;
-  background: linear-gradient(163.11deg, rgb(240, 240, 255) 10.193%, rgb(253, 253, 255) 111.84%);
+  background: var(--bg-app-gradient);
   /* overflow: hidden; 대신 기본 스크롤 허용하여 새로고침 제스처 인식 */
 `;
 
@@ -21,7 +21,7 @@ export const Overlay = styled.div<{ $isOpen: boolean }>`
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0, 0, 0, 0.3);
+    background-color: var(--overlay-scrim);
     z-index: 40;
   }
 `;
@@ -46,4 +46,11 @@ export const AmbientOrb = styled.img`
   pointer-events: none;
   z-index: 0;
   opacity: 0.6;
+
+  @media (max-width: 768px) {
+    width: 320px;
+    max-width: 100vw;
+    opacity: 0.3;
+    transform: translate(-50%, 38%);
+  }
 `;

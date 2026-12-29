@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import styled from "styled-components";
 import { ArrowRight, Square } from "lucide-react";
-import { COLORS } from "../../constants/colors";
 import { type ChatbotType } from "../../constants/api";
 
 const InputWrapper = styled.div`
@@ -20,19 +19,14 @@ const InputWrapper = styled.div`
 const GlowContainer = styled.div<{ $isFocused: boolean; $isLoading: boolean }>`
   position: relative;
   border-radius: 24px;
-  background: linear-gradient(
-    0deg,
-    rgba(255, 255, 255, 0.56) 0%,
-    rgba(253, 253, 253, 0.56) 81.73%,
-    rgba(235, 235, 235, 0.56) 100%
-  );
+  background: var(--bg-input);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   box-shadow: 0px 2px 10px 0px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
   border: 1px solid
     ${(props) =>
-      props.$isFocused ? "rgba(9, 88, 217, 0.4)" : "rgba(255, 255, 255, 0.8)"};
+      props.$isFocused ? "var(--accent-primary)" : "var(--border-input-shell)"};
 `;
 
 const InputForm = styled.form`
@@ -60,34 +54,47 @@ const TextInput = styled.textarea`
   outline: none;
   max-height: 120px;
   font-family:
+    "Pretendard Variable",
     "Pretendard",
     -apple-system,
     sans-serif;
-  color: #1c1e1e;
+  color: var(--text-heading);
   line-height: 1.4;
   margin-right: 10px;
   align-self: center;
 
   &::placeholder {
-    color: ${COLORS.textPlaceholder};
+    color: var(--text-placeholder);
     font-weight: 500;
   }
 
   &::-webkit-scrollbar {
-    width: 0;
+    width: 4px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
   }
 `;
 
 const ActionButton = styled.button<{ $isActive: boolean; $isStop?: boolean }>`
   background-color: ${(props) => {
     if (props.$isStop) return "#ff4d4f";
-    return props.$isActive ? COLORS.figmaBlue : "#c4c4c6";
+    return props.$isActive ? "var(--accent-primary)" : "var(--bg-send-disabled)";
   }};
   color: #ffffff;
   border: none;
   border-radius: 60px;
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -95,6 +102,11 @@ const ActionButton = styled.button<{ $isActive: boolean; $isStop?: boolean }>`
     props.$isActive || props.$isStop ? "pointer" : "default"};
   transition: all 0.2s ease;
   flex-shrink: 0;
+
+  @media (max-width: 768px) {
+    width: 44px;
+    height: 44px;
+  }
 
   box-shadow: ${(props) =>
     props.$isActive && !props.$isStop
@@ -132,6 +144,33 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   const [input, setInput] = useState("");
   const [isFocused, setIsFocused] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  // 입력창 높이 변화를 상위 컨테이너 CSS 변수에 반영해 ChatArea 하단 패딩과 동기화
+  useEffect(() => {
+    const wrapper = wrapperRef.current;
+    const parent = wrapper?.parentElement;
+    if (!wrapper || !parent) return;
+
+    const syncHeight = () => {
+      parent.style.setProperty("--chat-input-height", `${wrapper.offsetHeight}px`);
+    };
+
+    syncHeight();
+    if (typeof ResizeObserver === "undefined") {
+      return () => {
+        parent.style.removeProperty("--chat-input-height");
+      };
+    }
+
+    const observer = new ResizeObserver(syncHeight);
+    observer.observe(wrapper);
+
+    return () => {
+      observer.disconnect();
+      parent.style.removeProperty("--chat-input-height");
+    };
+  }, []);
 
   // 답변 생성 완료 또는 중단 시 포커스 해제
   useEffect(() => {
@@ -178,8 +217,14 @@ export const ChatInput: React.FC<ChatInputProps> = ({
       ? "답변을 생성하고 있습니다..."
       : "궁금한 점을 물어보세요!";
 
+  const actionLabel = !isAuthenticated
+    ? "로그인"
+    : isLoading
+      ? "응답 중지"
+      : "전송";
+
   return (
-    <InputWrapper>
+    <InputWrapper ref={wrapperRef}>
       <GlowContainer $isFocused={isFocused && !isLoading} $isLoading={isLoading}>
         <InputForm
           onSubmit={handleSubmit}
@@ -193,7 +238,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
                 padding: "10px 0",
                 fontSize: "16px",
                 fontWeight: 500,
-                color: "#8e8e93",
+                color: "var(--text-placeholder)",
                 userSelect: "none",
               }}
             >
@@ -204,6 +249,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
               ref={textareaRef}
               rows={1}
               value={input}
+              aria-label="질문 입력"
               onChange={(e) => {
                 setInput(e.target.value);
                 handleInputResize();
@@ -222,9 +268,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
             }
             $isStop={isLoading}
             disabled={!isLoading && (!input.trim() || !isAuthenticated)}
-            title={
-              !isAuthenticated ? "로그인" : isLoading ? "응답 중지" : "전송"
-            }
+            title={actionLabel}
+            aria-label={actionLabel}
           >
             {isLoading ? (
               <Square size={16} fill="currentColor" />

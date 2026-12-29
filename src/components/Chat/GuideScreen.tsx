@@ -9,15 +9,15 @@ const GuideScreenContainer = styled.div`
   justify-content: flex-start;
   width: 100%;
   max-width: 800px;
-  padding: 20px 0 40px;
+  padding: 16px 0 8px;
   box-sizing: border-box;
   margin: 0;
   gap: 16px;
   z-index: 1;
 
-  @media (max-height: 680px) {
-    gap: 10px;
-    padding: 10px 0 20px;
+  @media (max-height: 740px) {
+    gap: 12px;
+    padding: 10px 0 4px;
   }
 `;
 
@@ -30,7 +30,7 @@ const LogoContainer = styled.div`
   flex-shrink: 0;
   margin-bottom: 4px;
 
-  @media (max-height: 680px) {
+  @media (max-height: 740px) {
     width: 56px;
     height: 47px;
     margin-bottom: 0px;
@@ -78,7 +78,7 @@ const SubtitleText = styled.p`
   text-align: center;
   white-space: pre-line;
 
-  @media (max-height: 680px) {
+  @media (max-height: 740px) {
     margin-top: 6px;
   }
 `;
@@ -94,7 +94,7 @@ const ChipsContainer = styled.div`
   margin-top: 4px;
   box-sizing: border-box;
 
-  @media (max-height: 680px) {
+  @media (max-height: 740px) {
     gap: 8px;
     margin-top: 2px;
   }
@@ -125,7 +125,7 @@ const GuideChip = styled.button`
   word-break: keep-all;
   box-sizing: border-box;
 
-  @media (max-height: 680px) {
+  @media (max-height: 740px) {
     padding: 9px 16px;
     font-size: 13.5px;
   }
@@ -255,9 +255,9 @@ export const GuideScreen: React.FC<GuideScreenProps> = ({
   }, []);
 
   const visibleCount = useMemo(() => {
-    if (windowHeight < 440) return 2;
-    if (windowHeight < 530) return 3;
-    if (windowHeight < 620) return 4;
+    if (windowHeight < 460) return 2;
+    if (windowHeight < 560) return 3;
+    if (windowHeight < 650) return 4;
     return 5;
   }, [windowHeight]);
 

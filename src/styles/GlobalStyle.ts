@@ -5,7 +5,9 @@ export const GlobalStyle = createGlobalStyle`
         color-scheme: light;
         --bg-body: #f7f9fc;
         --bg-app-gradient: linear-gradient(163.11deg, rgb(240, 240, 255) 10.193%, rgb(253, 253, 255) 111.84%);
-        --bg-header: rgba(247, 249, 252, 0.88);
+        --bg-header-pill: rgba(255, 255, 255, 0.72);
+        --border-header-pill: rgba(0, 0, 0, 0.06);
+        --shadow-header-pill: 0 2px 10px rgba(0, 0, 0, 0.05);
         --bg-surface: #ffffff;
         --bg-surface-subtle: #f9fafb;
         --bg-sidebar: rgba(255, 255, 255, 0.9);
@@ -57,7 +59,9 @@ export const GlobalStyle = createGlobalStyle`
             color-scheme: dark;
             --bg-body: #0f1419;
             --bg-app-gradient: linear-gradient(163.11deg, #101622 10.193%, #0f1419 111.84%);
-            --bg-header: rgba(15, 20, 25, 0.9);
+            --bg-header-pill: rgba(28, 35, 45, 0.72);
+            --border-header-pill: rgba(255, 255, 255, 0.1);
+            --shadow-header-pill: 0 2px 12px rgba(0, 0, 0, 0.28);
             --bg-surface: #161c24;
             --bg-surface-subtle: #1c232d;
             --bg-sidebar: rgba(22, 28, 36, 0.95);
@@ -116,6 +120,7 @@ export const GlobalStyle = createGlobalStyle`
     }
     * {
         box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
     }
     body {
         font-family:
@@ -127,10 +132,18 @@ export const GlobalStyle = createGlobalStyle`
             Roboto,
             sans-serif;
     }
-    button:focus-visible,
-    a:focus-visible,
+    input:focus,
+    textarea:focus,
     input:focus-visible,
     textarea:focus-visible {
+        outline: none;
+    }
+    button:focus:not(:focus-visible),
+    a:focus:not(:focus-visible) {
+        outline: none;
+    }
+    button:focus-visible,
+    a:focus-visible {
         outline: 2px solid var(--accent-primary);
         outline-offset: 2px;
     }

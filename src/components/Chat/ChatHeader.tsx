@@ -7,32 +7,42 @@ const HeaderContainer = styled.header`
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: env(safe-area-inset-top, 0px) 16px 0 16px;
-  background-color: var(--bg-header);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 8px 16px;
+  background-color: transparent;
   color: var(--text-primary);
   z-index: 10;
   position: relative;
   flex-shrink: 0;
 `;
 
-const HeaderTitleContainer = styled.div`
-  position: relative;
-  display: flex;
+const HeaderPill = styled.div<{ $hasMenu: boolean }>`
+  display: inline-flex;
   align-items: center;
+  height: 44px;
+  padding: ${(props) => (props.$hasMenu ? "0 14px 0 6px" : "0 16px")};
+  border-radius: 999px;
+  background-color: var(--bg-header-pill);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-header-pill);
+  box-shadow: var(--shadow-header-pill);
   flex-shrink: 0;
+  transition: padding 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+
+  @media (max-width: 768px) {
+    padding: 0 14px 0 6px;
+  }
 `;
 
 const HeaderTitle = styled.div`
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.4px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   user-select: none;
-  padding: 6px 4px;
+  padding: 0 2px;
   white-space: nowrap;
   flex-shrink: 0;
 `;
@@ -41,10 +51,10 @@ const BetaBadge = styled.span`
   background-color: var(--bg-badge);
   color: var(--accent-inu);
   border: 1px solid var(--border-badge);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
   text-transform: uppercase;
   letter-spacing: 0.4px;
   display: inline-flex;
@@ -58,7 +68,7 @@ const MenuButton = styled.button<{ $isSidebarOpen: boolean }>`
   border: none;
   cursor: pointer;
   color: var(--text-primary);
-  border-radius: 8px;
+  border-radius: 999px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -70,10 +80,10 @@ const MenuButton = styled.button<{ $isSidebarOpen: boolean }>`
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 
   // PC에서 사이드바가 열려있을 때 서서히 크기와 여백을 0으로 만들어 튀는 현상 방지
-  width: ${(props) => (props.$isSidebarOpen ? "0px" : "40px")};
-  height: ${(props) => (props.$isSidebarOpen ? "0px" : "40px")};
-  padding: ${(props) => (props.$isSidebarOpen ? "0px" : "8px")};
-  margin-right: ${(props) => (props.$isSidebarOpen ? "0px" : "2px")};
+  width: ${(props) => (props.$isSidebarOpen ? "0px" : "34px")};
+  height: ${(props) => (props.$isSidebarOpen ? "0px" : "34px")};
+  padding: ${(props) => (props.$isSidebarOpen ? "0px" : "6px")};
+  margin-right: ${(props) => (props.$isSidebarOpen ? "0px" : "4px")};
   opacity: ${(props) => (props.$isSidebarOpen ? 0 : 1)};
   pointer-events: ${(props) => (props.$isSidebarOpen ? "none" : "auto")};
 
@@ -82,11 +92,11 @@ const MenuButton = styled.button<{ $isSidebarOpen: boolean }>`
   }
 
   @media (max-width: 768px) {
-    // 모바일에서는 항상 일반 노출 및 최소 터치 영역 44px 확보
-    width: 44px;
-    height: 44px;
-    padding: 10px;
-    margin-right: 0px;
+    // 모바일에서는 44px 필 내부에 정렬
+    width: 36px;
+    height: 36px;
+    padding: 6px;
+    margin-right: 4px;
     opacity: 1;
     pointer-events: auto;
   }
@@ -103,11 +113,14 @@ interface ChatHeaderProps {
 const TesterBadgeButton = styled.button`
   margin-left: auto;
   min-width: 0;
-  min-height: 36px;
-  padding: 6px 12px;
+  height: 40px;
+  padding: 0 14px;
   border-radius: 999px;
   border: 1px solid var(--border-badge);
   background-color: var(--bg-badge);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-header-pill);
   color: var(--accent-inu);
   font-size: 12px;
   font-weight: 600;
@@ -123,8 +136,8 @@ const TesterBadgeButton = styled.button`
   }
 
   @media (max-width: 768px) {
-    max-width: min(170px, calc(100vw - 195px));
-    padding: 6px 10px;
+    max-width: min(164px, calc(100vw - 205px));
+    padding: 0 12px;
   }
 `;
 
@@ -139,22 +152,22 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
 
   return (
     <HeaderContainer>
-      <MenuButton
-        type="button"
-        onClick={onToggleSidebar}
-        $isSidebarOpen={isSidebarOpen}
-        aria-label={sidebarActionLabel}
-        title={sidebarActionLabel}
-      >
-        {isSidebarOpen ? <PanelLeftClose size={24} /> : <Menu size={24} />}
-      </MenuButton>
+      <HeaderPill $hasMenu={!isSidebarOpen}>
+        <MenuButton
+          type="button"
+          onClick={onToggleSidebar}
+          $isSidebarOpen={isSidebarOpen}
+          aria-label={sidebarActionLabel}
+          title={sidebarActionLabel}
+        >
+          {isSidebarOpen ? <PanelLeftClose size={20} /> : <Menu size={20} />}
+        </MenuButton>
 
-      <HeaderTitleContainer>
         <HeaderTitle>
           챗불이
           <BetaBadge>BETA</BetaBadge>
         </HeaderTitle>
-      </HeaderTitleContainer>
+      </HeaderPill>
 
       {isTesterMode && (
         <TesterBadgeButton

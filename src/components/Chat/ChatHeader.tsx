@@ -3,6 +3,10 @@ import styled from "styled-components";
 import { Menu, PanelLeftClose } from "lucide-react";
 
 const HeaderContainer = styled.header`
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   min-height: calc(60px + env(safe-area-inset-top, 0px));
   display: flex;
   align-items: center;
@@ -11,8 +15,7 @@ const HeaderContainer = styled.header`
   background-color: transparent;
   color: var(--text-primary);
   z-index: 10;
-  position: relative;
-  flex-shrink: 0;
+  pointer-events: none;
 `;
 
 const HeaderPill = styled.div<{ $hasMenu: boolean }>`
@@ -27,6 +30,7 @@ const HeaderPill = styled.div<{ $hasMenu: boolean }>`
   border: 1px solid var(--border-header-pill);
   box-shadow: var(--shadow-header-pill);
   flex-shrink: 0;
+  pointer-events: auto;
   transition: padding 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 
   @media (max-width: 768px) {
@@ -125,6 +129,7 @@ const TesterBadgeButton = styled.button`
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  pointer-events: auto;
   white-space: nowrap;
   max-width: 220px;
   overflow: hidden;

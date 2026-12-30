@@ -260,6 +260,10 @@ export default function App() {
 }
 
 const OfflineBanner = styled.div`
+  position: absolute;
+  top: calc(60px + env(safe-area-inset-top, 0px));
+  left: 0;
+  right: 0;
   width: 100%;
   padding: 10px 16px;
   font-size: 13px;
@@ -269,7 +273,6 @@ const OfflineBanner = styled.div`
   color: var(--text-error);
   border-bottom: 1px solid var(--border-error);
   z-index: 9;
-  flex-shrink: 0;
   word-break: keep-all;
 `;
 

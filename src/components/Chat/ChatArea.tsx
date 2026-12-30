@@ -5,7 +5,7 @@ export const ChatArea = styled.div`
   overflow-y: auto;
   overflow-x: hidden;
   overflow-anchor: none;
-  padding: 10px 20px
+  padding: calc(64px + env(safe-area-inset-top, 0px)) 20px
     calc(var(--chat-input-height, 64px) + 44px + env(safe-area-inset-bottom, 0px))
     20px;
   display: flex;
